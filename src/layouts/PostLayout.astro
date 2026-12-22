@@ -1,6 +1,6 @@
 ---
 import BaseLayout from './BaseLayout.astro';
-import { formatDate, getReadingTime } from '../utils/helpers';
+import { formatDate, getReadingTime, splitTitle } from '../utils/helpers';
 
 interface Heading {
   depth: number;
@@ -36,13 +36,16 @@ interface Props {
   relatedPosts?: RelatedPost[];
   prevPost?: SeriesNavPost | null;
   nextPost?: SeriesNavPost | null;
+  episodes?: (SeriesNavPost & { current: boolean })[];
 }
 
 const {
   title, pubDate, updatedDate, category, tags, keywords, description, image, body,
-  headings = [], relatedPosts = [], prevPost = null, nextPost = null,
+  headings = [], relatedPosts = [], prevPost = null, nextPost = null, episodes = [],
 } = Astro.props;
 
+const { main: mainTitle, series: seriesTitle } = splitTitle(title);
+const episodeIndex = episodes.findIndex((e) => e.current);
 const readingTime = getReadingTime(body);
 const tocHeadings = headings.filter(h => h.depth <= 3);
 
@@ -100,222 +103,144 @@ const breadcrumbSchema = {
   <script type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
   <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
 
-  <!-- Reading Progress Bar -->
-  <div
-    id="reading-progress-bar"
-    class="fixed top-0 left-0 h-[2px] w-0 bg-gray-900 dark:bg-gray-100 z-50"
-    aria-hidden="true"
-  ></div>
+  <article>
+    <header class="bg-navy text-mist">
+      <div class="wrap pt-10 pb-12 sm:pt-16 sm:pb-16">
+        <nav aria-label="breadcrumb" class="flex items-center gap-2 text-sm mb-6">
+          <a href="/" class="hover:text-ivory">首頁</a>
+          <span aria-hidden="true">/</span>
+          <a href={categoryPath} class="hover:text-ivory">{category}</a>
+        </nav>
 
-  <article class="max-w-3xl mx-auto px-4 sm:px-6 py-10">
-    <!-- Header -->
-    <header class="mb-10">
-      <!-- Breadcrumb -->
-      <nav aria-label="breadcrumb" class="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500 mb-5">
-        <a href="/" class="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">首頁</a>
-        <span aria-hidden="true">/</span>
-        <a href={categoryPath} class="hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
-          {category}
-        </a>
-        <span aria-hidden="true">/</span>
-        <span class="text-gray-500 dark:text-gray-400 truncate max-w-[200px] sm:max-w-none">{title}</span>
-      </nav>
+        <h1 class="!text-ivory font-bold text-3xl sm:text-5xl leading-[1.25] tracking-tight max-w-4xl">
+          {mainTitle}
+          {seriesTitle && <span class="block mt-4 text-lg sm:text-xl font-medium text-electric-light tracking-normal"><span class="sr-only">｜</span>{seriesTitle}</span>}
+        </h1>
 
-      <div class="flex items-center gap-2 text-sm mb-4">
-        <a
-          href={categoryPath}
-          class="px-2.5 py-1 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 rounded-md text-xs font-semibold tracking-wider uppercase hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-        >
-          {category}
-        </a>
-        <span class="text-gray-300 dark:text-gray-600">&middot;</span>
-        <time datetime={pubDate.toISOString()} class="text-gray-500 dark:text-gray-400">
-          {formatDate(pubDate)}
-        </time>
-        {updatedDate && (
-          <>
-            <span class="text-gray-300 dark:text-gray-600">&middot;</span>
-            <span class="text-gray-500 dark:text-gray-400">
-              更新於 <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time>
-            </span>
-          </>
+        <p class="mt-6 flex flex-wrap gap-x-6 gap-y-1">
+          <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+          {updatedDate && <span>更新於 <time datetime={updatedDate.toISOString()}>{formatDate(updatedDate)}</time></span>}
+          <span>約 {readingTime} 分鐘</span>
+        </p>
+
+        {episodes.length > 1 && (
+          <nav aria-label="系列進度" class="mt-10">
+            <p class="text-sm mb-3">系列第 {episodeIndex + 1} 篇，共 {episodes.length} 篇</p>
+            <ol class="flex max-w-xl">
+              {episodes.map((e, i) => (
+                <li class:list={['relative flex items-center', i > 0 && 'flex-1']}>
+                  {i > 0 && <span class:list={['h-0.5 flex-1', i <= episodeIndex ? 'bg-electric' : 'bg-navy-line']}></span>}
+                  <a
+                    href={`/posts/${e.slug}/`}
+                    title={e.title}
+                    aria-label={e.title}
+                    aria-current={e.current ? 'page' : undefined}
+                    class:list={[
+                      'relative block w-4 h-4 rounded-full border-2 transition-transform hover:scale-125 before:absolute before:-inset-2.5 before:content-[""]',
+                      e.current ? 'bg-amber border-amber' : i < episodeIndex ? 'bg-electric border-electric' : 'bg-navy border-mist',
+                    ]}
+                  ></a>
+                </li>
+              ))}
+            </ol>
+          </nav>
         )}
-        <span class="text-gray-300 dark:text-gray-600">&middot;</span>
-        <span class="text-gray-500 dark:text-gray-400">{readingTime} min read</span>
-      </div>
-
-      <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white leading-tight mb-4">
-        {title}
-      </h1>
-
-      <div class="flex flex-wrap gap-2">
-        {tags.map((tag) => (
-          <a
-            href={`/tags/${tag}/`}
-            class="px-2 py-1 text-sm text-gray-400 dark:text-gray-500 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
-          >
-            #{tag}
-          </a>
-        ))}
       </div>
     </header>
 
-    <!-- Table of Contents -->
-    {tocHeadings.length > 1 && (
-      <nav aria-label="文章目錄" class="mb-10 rounded-xl border border-gray-100 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/50 overflow-hidden">
-        <details open>
-          <summary class="flex items-center justify-between px-5 py-3.5 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer select-none">
-            <span>文章目錄</span>
-            <span class="text-gray-400 dark:text-gray-500 text-xs toc-arrow">▾</span>
-          </summary>
-          <ol class="px-5 pb-4 space-y-2">
+    <div class="wrap py-10 sm:py-16 grid lg:grid-cols-[minmax(0,46rem)_16rem] lg:justify-between gap-12">
+      <div class="min-w-0">
+        {tocHeadings.length > 1 && (
+          <details class="lg:hidden mb-10 border-y border-line">
+            <summary class="flex items-center justify-between py-4 font-semibold text-ink cursor-pointer">
+              文章目錄 <span class="toc-arrow text-muted" aria-hidden="true">▾</span>
+            </summary>
+            <ol class="pb-5 space-y-2.5">
+              {tocHeadings.map((h) => (
+                <li class={h.depth === 3 ? 'pl-4' : ''}><a href={`#${h.slug}`} class="text-muted hover:text-accent">{h.text}</a></li>
+              ))}
+            </ol>
+          </details>
+        )}
+
+        <div class="prose prose-lg max-w-none">
+          <slot />
+        </div>
+
+        <ul class="mt-14 flex flex-wrap gap-x-5 gap-y-2" aria-label="標籤">
+          {tags.map((tag) => <li><a href={`/tags/${tag}/`} class="text-muted hover:text-accent">#{tag}</a></li>)}
+        </ul>
+
+        {(prevPost || nextPost) && (
+          <nav aria-label="系列文章導覽" class="mt-10 grid sm:grid-cols-2 gap-px bg-line border-y border-line">
+            {prevPost ? (
+              <a href={`/posts/${prevPost.slug}/`} class="group bg-paper py-6 sm:pr-8">
+                <span class="block text-sm text-muted mb-2">上一篇</span>
+                <span class="font-semibold text-ink group-hover:text-accent transition-colors">{prevPost.title}</span>
+              </a>
+            ) : <div class="bg-paper hidden sm:block" />}
+            {nextPost ? (
+              <a href={`/posts/${nextPost.slug}/`} class="group bg-paper py-6 sm:pl-8">
+                <span class="block text-sm text-muted mb-2">下一篇</span>
+                <span class="font-semibold text-ink group-hover:text-accent transition-colors">{nextPost.title}</span>
+              </a>
+            ) : <div class="bg-paper hidden sm:block" />}
+          </nav>
+        )}
+
+        <aside class="mt-14 bg-navy text-mist p-7 sm:p-9">
+          <p class="font-display font-bold text-2xl text-ivory">有每天重複做的工作，想交給 AI？</p>
+          <p class="mt-3 leading-relaxed">我幫企業做 AI 自動化與客製系統。第一次諮詢 30 分鐘免費，先聊聊不用錢。</p>
+          <a href="/services/" class="btn-arrow mt-6">看看合作方式</a>
+        </aside>
+
+        {relatedPosts.length > 0 && (
+          <section class="mt-16">
+            <h2 class="text-2xl font-bold mb-2">相關文章</h2>
+            <ul>
+              {relatedPosts.map((related) => (
+                <li class="border-b border-line">
+                  <a href={`/posts/${related.slug}/`} class="group block py-5">
+                    <span class="font-semibold text-ink group-hover:text-accent transition-colors">{related.title}</span>
+                    {related.description && <span class="block mt-1.5 text-sm text-muted line-clamp-1">{related.description}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <footer class="mt-14">
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <span class="text-muted">分享這篇</span>
+            <a href={`https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareTitle}`} target="_blank" rel="noopener noreferrer" class="text-link">X</a>
+            <a href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`} target="_blank" rel="noopener noreferrer" class="text-link">Facebook</a>
+            <a href={`https://social-plugins.line.me/lineit/share?url=${shareUrl}`} target="_blank" rel="noopener noreferrer" class="text-link">LINE</a>
+            <button id="copy-link" type="button" data-url={postUrl} class="text-link">複製連結</button>
+          </div>
+          <p class="mt-5 text-muted">這篇有幫到你的話，歡迎<a href="https://www.buymeacoffee.com/shoublog" target="_blank" rel="noopener noreferrer" class="text-link">請我喝杯咖啡</a>。</p>
+
+          <div class="mt-14" id="comments" data-dot="讀完了！有想法就留言吧。">
+            <h2 class="text-2xl font-bold mb-6">留言討論</h2>
+            <div id="giscus-container"></div>
+          </div>
+        </footer>
+      </div>
+
+      {tocHeadings.length > 1 && (
+        <nav aria-label="文章目錄" id="toc" class="hidden lg:block sticky top-24 self-start max-h-[calc(100vh-8rem)] overflow-y-auto text-[15px]">
+          <p class="font-display font-bold text-ink mb-4">文章目錄</p>
+          <ol class="relative border-l-2 border-line">
+            <span id="toc-progress" class="absolute -left-0.5 top-0 w-0.5 h-0 bg-electric" aria-hidden="true"></span>
             {tocHeadings.map((h) => (
-              <li class={h.depth === 3 ? 'pl-4' : ''}>
-                <a
-                  href={`#${h.slug}`}
-                  class="text-sm text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors leading-relaxed"
-                >
-                  {h.text}
-                </a>
+              <li>
+                <a href={`#${h.slug}`} class:list={['block py-1.5 leading-snug text-muted hover:text-accent aria-[current]:text-ink aria-[current]:font-semibold', h.depth === 3 ? 'pl-8' : 'pl-4']}>{h.text}</a>
               </li>
             ))}
           </ol>
-        </details>
-      </nav>
-    )}
-
-    <!-- Content -->
-    <div class="prose prose-lg dark:prose-invert max-w-none">
-      <slot />
+        </nav>
+      )}
     </div>
-
-    <!-- Series Prev/Next Navigation -->
-    {(prevPost || nextPost) && (
-      <nav aria-label="系列文章導覽" class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {prevPost ? (
-          <a
-            href={`/posts/${prevPost.slug}/`}
-            class="group flex flex-col p-4 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-gray-400 dark:hover:border-gray-600 hover:shadow-sm transition-all"
-          >
-            <span class="text-xs text-gray-400 dark:text-gray-500 mb-1">← 上一篇</span>
-            <span class="text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-gray-500 dark:group-hover:text-gray-400 transition-colors line-clamp-2">
-              {prevPost.title}
-            </span>
-          </a>
-        ) : <div />}
-        {nextPost && (
-          <a
-            href={`/posts/${nextPost.slug}/`}
-            class="group flex flex-col p-4 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-gray-400 dark:hover:border-gray-600 hover:shadow-sm transition-all sm:text-right sm:items-end"
-          >
-            <span class="text-xs text-gray-400 dark:text-gray-500 mb-1">下一篇 →</span>
-            <span class="text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-gray-500 dark:group-hover:text-gray-400 transition-colors line-clamp-2">
-              {nextPost.title}
-            </span>
-          </a>
-        )}
-      </nav>
-    )}
-
-    <!-- Services CTA -->
-    <aside class="mt-14 p-6 rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div>
-        <p class="font-semibold text-gray-900 dark:text-white mb-1">有每天重複做的工作，想交給 AI？</p>
-        <p class="text-sm text-gray-500 dark:text-gray-400">我幫企業做 AI 自動化與客製系統。第一次諮詢 30 分鐘免費，先聊聊不用錢。</p>
-      </div>
-      <a
-        href="/services/"
-        class="shrink-0 px-5 py-2.5 rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-sm font-semibold hover:opacity-80 transition-opacity text-center"
-      >
-        看看合作方式 →
-      </a>
-    </aside>
-
-    <!-- Related Posts -->
-    {relatedPosts.length > 0 && (
-      <section class="mt-16">
-        <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-4">相關文章</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {relatedPosts.map((related) => (
-            <a
-              href={`/posts/${related.slug}/`}
-              class="group block p-4 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-gray-400 dark:hover:border-gray-600 hover:shadow-sm transition-all"
-            >
-              <span class="text-[10px] font-semibold tracking-widest uppercase text-gray-400 dark:text-gray-500 mb-1.5 block">
-                {related.category}
-              </span>
-              <h3 class="text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-gray-500 dark:group-hover:text-gray-400 transition-colors line-clamp-2 mb-1">
-                {related.title}
-              </h3>
-              {related.description && (
-                <p class="text-xs text-gray-500 dark:text-gray-400 line-clamp-2 leading-relaxed">
-                  {related.description}
-                </p>
-              )}
-            </a>
-          ))}
-        </div>
-      </section>
-    )}
-
-    <!-- Footer -->
-    <footer class="mt-16 pt-8 border-t border-gray-100 dark:border-gray-800">
-      <!-- Social Share -->
-      <div class="flex flex-wrap items-center gap-2 mb-10">
-        <span class="text-sm text-gray-500 dark:text-gray-400">分享：</span>
-        <a
-          href={`https://twitter.com/intent/tweet?url=${shareUrl}&text=${shareTitle}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="px-3 py-1.5 text-xs font-medium rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-        >
-          X / Twitter
-        </a>
-        <a
-          href={`https://www.facebook.com/sharer/sharer.php?u=${shareUrl}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="px-3 py-1.5 text-xs font-medium rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-        >
-          Facebook
-        </a>
-        <a
-          href={`https://social-plugins.line.me/lineit/share?url=${shareUrl}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="px-3 py-1.5 text-xs font-medium rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-        >
-          LINE
-        </a>
-        <button
-          id="copy-link"
-          data-url={postUrl}
-          class="px-3 py-1.5 text-xs font-medium rounded-md bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors cursor-pointer"
-        >
-          複製連結
-        </button>
-      </div>
-
-      <!-- Buy Me a Coffee -->
-      <div class="text-center mb-8">
-        <p class="text-sm text-gray-500 dark:text-gray-400 mb-3">如果這篇文章對你有幫助</p>
-        <a
-          href="https://www.buymeacoffee.com/shoublog"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-amber-800 bg-amber-50 dark:text-amber-200 dark:bg-amber-900/30 rounded-full hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors"
-        >
-          <span>&#9749;</span>
-          Buy me a coffee
-        </a>
-      </div>
-
-      <!-- Giscus Comments -->
-      <div class="mt-10" id="comments">
-        <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-6">留言討論</h2>
-        <div id="giscus-container"></div>
-      </div>
-    </footer>
   </article>
 </BaseLayout>
 
@@ -330,9 +255,6 @@ const breadcrumbSchema = {
   pre.mermaid:not([data-processed]) {
     visibility: hidden;
   }
-
-  details summary::-webkit-details-marker { display: none; }
-  details:not([open]) .toc-arrow { transform: rotate(-90deg); }
 
   /* 程式碼複製按鈕 */
   pre:not(.mermaid) {
@@ -354,12 +276,17 @@ const breadcrumbSchema = {
     transition: opacity 0.15s, background 0.15s, color 0.15s;
     user-select: none;
   }
-  pre:hover .copy-code-btn {
+  pre:hover .copy-code-btn,
+  .copy-code-btn:focus-visible {
     opacity: 1;
   }
   .copy-code-btn:hover {
     background: rgba(255, 255, 255, 0.18);
     color: #fff;
+  }
+  /* 觸控裝置沒有 hover，按鈕要一直看得到 */
+  @media (hover: none) {
+    .copy-code-btn { opacity: 1; }
   }
   .copy-code-btn.copied {
     color: #6ee7b7;
@@ -379,14 +306,29 @@ const breadcrumbSchema = {
 </style>
 
 <script>
-  const bar = document.getElementById('reading-progress-bar');
-  if (bar) {
+  // 目錄左側的線會跟著閱讀位置往下長
+  const toc = document.getElementById('toc');
+  if (toc) {
+    const line = document.getElementById('toc-progress')!;
+    const links = [...toc.querySelectorAll<HTMLAnchorElement>('a')];
+    const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    let current = -1;
     const update = () => {
-      const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
-      const progress = (scrollTop / (scrollHeight - clientHeight)) * 100;
-      (bar as HTMLElement).style.width = `${Math.min(100, Math.max(0, progress))}%`;
+      let next = -1;
+      targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top < 140) next = i; });
+      if (next === current) return;
+      links[current]?.removeAttribute('aria-current');
+      current = next;
+      const link = links[current];
+      link?.setAttribute('aria-current', 'true');
+      line.style.height = link ? `${link.parentElement!.offsetTop + link.offsetHeight}px` : '0';
+      if (link) {
+        const top = link.getBoundingClientRect().top - toc.getBoundingClientRect().top;
+        if (top < 0 || top > toc.clientHeight - 40) toc.scrollTop += top - toc.clientHeight / 2;
+      }
     };
     window.addEventListener('scroll', update, { passive: true });
+    update();
   }
 
   const copyBtn = document.getElementById('copy-link');
@@ -422,7 +364,7 @@ const breadcrumbSchema = {
   const zoomTargets = document.querySelectorAll('.prose img');
   if (zoomTargets.length > 0) {
     const { default: mediumZoom } = await import('medium-zoom');
-    mediumZoom(zoomTargets, { margin: 24, background: 'rgba(0, 0, 0, 0.85)' });
+    mediumZoom(zoomTargets, { margin: 24, background: 'rgba(14, 26, 43, 0.92)' });
   }
 
   if (document.querySelector('pre.mermaid')) {
@@ -434,8 +376,8 @@ const breadcrumbSchema = {
       // 明確指定箭頭/連接線顏色：內建 dark/default theme 的預設 lineColor
       // 在部分瀏覽器組合下會跟畫布背景太接近，導致箭頭幾乎看不見。
       themeVariables: {
-        lineColor: isDark ? '#94a3b8' : '#475569',
-        edgeLabelBackground: isDark ? '#1e293b' : '#f8fafc',
+        lineColor: isDark ? '#A9B5C6' : '#566479',
+        edgeLabelBackground: isDark ? '#14243A' : '#F4F1EA',
       },
       securityLevel: 'strict',
     });

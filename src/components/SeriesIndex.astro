@@ -1,0 +1,20 @@
+---
+import { getCollection } from 'astro:content';
+const posts = await getCollection('posts', ({ data }) => !data.draft);
+const counts = new Map<string, number>();
+posts.forEach((p) => counts.set(p.data.category, (counts.get(p.data.category) ?? 0) + 1));
+const series = [...counts].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1]);
+---
+<nav aria-label="系列文章">
+  <h2 class="text-lg font-bold mb-4">照系列讀</h2>
+  <ul class="flex flex-wrap gap-x-6 gap-y-2 lg:block lg:space-y-3">
+    {series.map(([name, count]) => (
+      <li>
+        <a href={`/categories/${name}/`} class="hover:text-accent transition-colors">
+          {name} <span class="text-sm text-muted tabular-nums">{count} 篇</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p class="mt-6"><a href="/archives/" class="text-link">看全部文章</a></p>
+</nav>

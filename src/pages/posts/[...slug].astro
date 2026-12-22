@@ -38,10 +38,12 @@ const currentSlug = post.id.replace(/\.md$/, '');
 const seriesKey = getSeriesKey(currentSlug);
 let prevPost = null;
 let nextPost = null;
+let episodes: { title: string; slug: string; current: boolean }[] = [];
 if (seriesKey) {
   const series = allPosts
     .filter((p) => !p.data.draft && getSeriesKey(p.id.replace(/\.md$/, '')) === seriesKey)
     .sort((a, b) => a.data.pubDate.valueOf() - b.data.pubDate.valueOf());
+  episodes = series.map((p) => ({ title: p.data.title, slug: p.id.replace(/\.md$/, ''), current: p.id === post.id }));
   const idx = series.findIndex((p) => p.id === post.id);
   if (idx > 0) {
     const p = series[idx - 1];
@@ -68,6 +70,7 @@ if (seriesKey) {
   relatedPosts={relatedPosts}
   prevPost={prevPost}
   nextPost={nextPost}
+  episodes={episodes}
 >
   <Content />
 </PostLayout>

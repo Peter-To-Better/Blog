@@ -1,0 +1,15 @@
+---
+// 每頁開頭的深海藍標題區，跟頁首連成一整塊
+interface Props { title: string; lead?: string }
+const { title, lead } = Astro.props;
+// 中文標題只在標點後換行，不要斷在詞中間
+const clauses = title.split(/(?<=[，。？])/);
+---
+<header class="bg-navy text-mist">
+  <div class="wrap pt-12 pb-14 sm:pt-20 sm:pb-20">
+    <slot name="before" />
+    <h1 class="!text-ivory font-bold text-4xl sm:text-6xl leading-[1.15] tracking-tight max-w-4xl">{clauses.map((c) => <span class="inline-block">{c}</span>)}</h1>
+    {lead && <p class="mt-6 text-lg leading-relaxed max-w-2xl">{lead}</p>}
+    <slot />
+  </div>
+</header>

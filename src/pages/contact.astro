@@ -1,64 +1,44 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
+
+const channels = [
+  { label: 'Email', hint: '最推薦，附件和細節都好放', value: 'peter.to.better@gmail.com', href: 'mailto:peter.to.better@gmail.com?subject=%E5%90%88%E4%BD%9C%E6%B4%BD%E8%A9%A2' },
+  { label: 'X', hint: '私訊開放', value: '@PeterToBetter', href: 'https://x.com/PeterToBetter' },
+  { label: 'GitHub', hint: '開源專案與教學程式碼', value: 'Peter-To-Better', href: 'https://github.com/Peter-To-Better' },
+];
 ---
 
 <BaseLayout title="聯絡我" description="AI 導入、系統開發的合作洽詢。24 小時內回覆，第一次諮詢 30 分鐘免費。">
-  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-10">
-    <div class="flex items-center gap-5 mb-4">
-      <img src="/images/avatar-peter.webp" alt="Peter（陳暐仁）的照片" width="512" height="512" decoding="async" class="w-16 h-16 rounded-full shrink-0" />
-      <h1 class="text-3xl font-bold text-gray-900 dark:text-white">聯絡我</h1>
-    </div>
-    <p class="text-gray-600 dark:text-gray-300 leading-relaxed mb-10">
-      我是 Peter，訊息都是我本人回。合作洽詢、技術諮詢，或只是想聊聊你的想法都歡迎——
-      簡單描述你想解決的問題就好，不用寫得很正式。我會在 <strong>24 小時內回覆</strong>，第一次線上諮詢 30 分鐘免費。
-    </p>
+  <PageHead title="先聊聊你想解決的問題" lead="合作洽詢、技術諮詢，或只是想聊聊想法都歡迎，不用寫得很正式。我會在 24 小時內回覆，第一次線上諮詢 30 分鐘免費。" />
 
-    <div class="space-y-4 mb-14">
-      <a
-        href="mailto:peter.to.better@gmail.com?subject=%E5%90%88%E4%BD%9C%E6%B4%BD%E8%A9%A2"
-        class="flex items-center gap-4 p-5 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-gray-400 dark:hover:border-gray-600 hover:shadow-sm transition-all group"
-      >
-        <span class="text-2xl">✉️</span>
-        <div>
-          <div class="font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">Email（最推薦）</div>
-          <div class="text-sm text-gray-500 dark:text-gray-400">peter.to.better@gmail.com</div>
-        </div>
-      </a>
+  <div class="wrap py-14 sm:py-20 grid lg:grid-cols-[1fr_20rem] gap-14 lg:gap-24">
+    <div>
+      <ul class="border-t border-line">
+        {channels.map((c) => (
+          <li class="border-b border-line">
+            <a href={c.href} {...(c.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})} class="group grid sm:grid-cols-[8rem_1fr] gap-1 py-7">
+              <span class="text-muted sm:pt-1.5">{c.label}</span>
+              <span>
+                <span class="block font-display font-bold text-xl sm:text-3xl text-ink group-hover:text-accent transition-colors break-words">{c.value}</span>
+                <span class="block mt-1.5 text-muted">{c.hint}</span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
 
-      <a
-        href="https://x.com/PeterToBetter"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="flex items-center gap-4 p-5 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-gray-400 dark:hover:border-gray-600 hover:shadow-sm transition-all group"
-      >
-        <span class="text-2xl">𝕏</span>
-        <div>
-          <div class="font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">X（Twitter）</div>
-          <div class="text-sm text-gray-500 dark:text-gray-400">@PeterToBetter — DM 開放</div>
-        </div>
-      </a>
-
-      <a
-        href="https://github.com/Peter-To-Better"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="flex items-center gap-4 p-5 rounded-xl border border-gray-200 dark:border-gray-800 hover:border-gray-400 dark:hover:border-gray-600 hover:shadow-sm transition-all group"
-      >
-        <span class="text-2xl">⌨️</span>
-        <div>
-          <div class="font-semibold text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">GitHub</div>
-          <div class="text-sm text-gray-500 dark:text-gray-400">Peter-To-Better — 開源專案與教學程式碼</div>
-        </div>
-      </a>
-    </div>
-
-    <div class="p-5 rounded-xl bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-800">
-      <h2 class="font-semibold text-gray-900 dark:text-white mb-2 text-sm">來信時可以附上（都選填）：</h2>
-      <ul class="text-sm text-gray-500 dark:text-gray-400 space-y-1 list-disc list-inside">
+      <h2 class="mt-14 text-xl font-bold">來信時可以附上，都是選填</h2>
+      <ul class="mt-4 space-y-2 list-disc pl-5 marker:text-electric">
         <li>你想解決的問題或想做的東西</li>
         <li>大概的預算範圍與期望時程</li>
         <li>目前有沒有既有系統或資料</li>
       </ul>
     </div>
+
+    <figure class="max-w-xs" data-dot="這位就是 Peter。">
+      <img src="/images/peter-portrait.webp" alt="Peter（陳暐仁）的照片" width="880" height="1100" decoding="async" class="w-full" />
+      <figcaption class="mt-4 leading-relaxed">我是 Peter（陳暐仁），訊息都是我本人回。</figcaption>
+    </figure>
   </div>
 </BaseLayout>
