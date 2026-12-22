@@ -16,6 +16,13 @@ export function getReadingTime(content: string): number {
   return Math.max(1, minutes);
 }
 
+/** 標題慣例是「主標｜系列 Ep-n」，列表與文章頁把後半段當次要資訊顯示 */
+export function splitTitle(title: string): { main: string; series: string | null } {
+  const at = title.lastIndexOf('｜');
+  if (at < 1) return { main: title, series: null };
+  return { main: title.slice(0, at), series: title.slice(at + 1) };
+}
+
 export function getSeriesKey(slug: string): string | null {
   const match = slug.match(/^(.*)-(?:ep-\d+|番外-.+)$/);
   return match ? match[1] : null;

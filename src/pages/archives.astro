@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatDate } from '../utils/helpers';
+import PageHead from '../components/PageHead.astro';
 
 const posts = (await getCollection('posts'))
   .filter((post) => !post.data.draft)
@@ -15,36 +15,28 @@ const postsByYear = posts.reduce<Record<string, typeof posts>>((acc, post) => {
 }, {});
 
 const years = Object.keys(postsByYear).sort((a, b) => Number(b) - Number(a));
+
+const shortDate = (d: Date) => `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
 ---
 
 <BaseLayout title="歸檔">
-  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-10">
-    <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">歸檔</h1>
-    <p class="text-gray-500 dark:text-gray-400 mb-10">共 {posts.length} 篇文章</p>
-
+  <PageHead title="所有文章" lead={`從 ${years[years.length - 1]} 年寫到現在，共 ${posts.length} 篇。`}>
+    <label class="block mt-10 max-w-xl">
+      <span class="block mb-2 text-ivory font-medium">找文章</span>
+      <input id="archive-filter" type="search" autocomplete="off" placeholder="輸入標題或系列，例如 RAG" class="w-full bg-navy-deep text-ivory placeholder:text-mist/70 px-4 py-3.5 border border-navy-line focus:border-electric focus:outline-none" />
+    </label>
+  </PageHead>
+  <div class="wrap py-14 sm:py-20">
+    <p id="archive-empty" hidden class="text-lg">沒有符合的文章。換個關鍵字，或從<a href="/tags/" class="text-link">標籤</a>找起。</p>
     {years.map((year) => (
-      <section class="mb-10">
-        <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-3">
-          <span>{year}</span>
-          <span class="text-sm font-normal text-gray-400">({postsByYear[year].length})</span>
-        </h2>
-        <ul class="space-y-3 border-l-2 border-gray-100 dark:border-gray-800 pl-6">
+      <section data-year class="grid lg:grid-cols-[15rem_1fr] gap-4 lg:gap-20 mb-14">
+        <h2 class="text-4xl font-bold lg:sticky lg:top-24 self-start">{year}</h2>
+        <ul class="max-w-3xl">
           {postsByYear[year].map((post) => (
-            <li class="relative">
-              <div class="absolute -left-[29px] top-1.5 w-3 h-3 bg-white dark:bg-gray-950 border-2 border-gray-300 dark:border-gray-600 rounded-full" />
-              <a
-                href={`/posts/${post.id.replace(/\.md$/, '')}/`}
-                class="group flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3"
-              >
-                <time
-                  datetime={post.data.pubDate.toISOString()}
-                  class="text-sm text-gray-400 dark:text-gray-500 shrink-0"
-                >
-                  {formatDate(post.data.pubDate)}
-                </time>
-                <span class="font-medium text-gray-700 dark:text-gray-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                  {post.data.title}
-                </span>
+            <li data-search={`${post.data.title} ${post.data.category} ${post.data.tags.join(' ')}`.toLowerCase()} class="border-b border-line">
+              <a href={`/posts/${post.id.replace(/\.md$/, '')}/`} class="group grid sm:grid-cols-[7rem_1fr] gap-1 sm:gap-4 py-4">
+                <time datetime={post.data.pubDate.toISOString()} class="text-sm text-muted sm:pt-0.5">{shortDate(post.data.pubDate)}</time>
+                <span class="font-medium text-ink group-hover:text-accent transition-colors">{post.data.title}</span>
               </a>
             </li>
           ))}
@@ -53,3 +45,24 @@ const years = Object.keys(postsByYear).sort((a, b) => Number(b) - Number(a));
     ))}
   </div>
 </BaseLayout>
+
+<script>
+  const input = document.querySelector<HTMLInputElement>('#archive-filter');
+  const empty = document.querySelector<HTMLElement>('#archive-empty');
+  const sections = [...document.querySelectorAll<HTMLElement>('[data-year]')];
+  function apply() {
+    const words = input!.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let total = 0;
+    sections.forEach((section) => {
+      let shown = 0;
+      section.querySelectorAll<HTMLElement>('[data-search]').forEach((li) => {
+        li.hidden = !words.every((w) => li.dataset.search!.includes(w));
+        if (!li.hidden) shown++;
+      });
+      section.hidden = shown === 0;
+      total += shown;
+    });
+    empty!.hidden = total > 0;
+  }
+  input?.addEventListener('input', apply);
+</script>

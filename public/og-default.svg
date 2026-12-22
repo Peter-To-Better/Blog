@@ -1,33 +1,18 @@
-<svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#0f172a"/>
-      <stop offset="100%" style="stop-color:#1e293b"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" style="stop-color:#6366f1"/>
-      <stop offset="100%" style="stop-color:#8b5cf6"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Background -->
-  <rect width="1200" height="630" fill="url(#bg)"/>
-
-  <!-- Decorative circles -->
-  <circle cx="1080" cy="120" r="280" fill="none" stroke="#6366f1" stroke-width="1.5" opacity="0.15"/>
-  <circle cx="1080" cy="120" r="200" fill="none" stroke="#8b5cf6" stroke-width="1" opacity="0.1"/>
-  <circle cx="100" cy="560" r="160" fill="none" stroke="#6366f1" stroke-width="1" opacity="0.1"/>
-
-  <!-- Accent bar -->
-  <rect x="80" y="310" width="80" height="5" rx="2.5" fill="url(#accent)"/>
-
-  <!-- Blog name -->
-  <text x="80" y="270" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="80" font-weight="800" fill="#f8fafc" letter-spacing="-2">peter</text>
-  <text x="80" y="390" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="80" font-weight="800" fill="url(#accent)" letter-spacing="-2">to-better</text>
-
-  <!-- Tagline -->
-  <text x="80" y="460" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="28" fill="#94a3b8" letter-spacing="1">技術分享與成長的天地</text>
-
-  <!-- Domain -->
-  <text x="80" y="540" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" fill="#475569">peter-to-better.com</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#14243A"/>
+  <g fill="none" stroke="#2F4666" stroke-width="3">
+    <path d="M560 520H1200M700 420H1200M850 320H1200M990 220H1200"/>
+    <path stroke="#6F8FD0" stroke-width="5" d="M560 520H640C680 520 680 420 720 420H790C830 420 830 320 870 320H930"/>
+    <path stroke="#477BFF" stroke-width="8" d="M930 320C970 320 970 220 1010 220H1110"/>
+  </g>
+  <g fill="#14243A" stroke="#C9D6F0" stroke-width="5">
+    <circle cx="560" cy="520" r="11"/><circle cx="640" cy="520" r="11"/><circle cx="720" cy="420" r="11"/><circle cx="790" cy="420" r="11"/><circle cx="870" cy="320" r="11"/><circle cx="930" cy="320" r="11"/><circle cx="1010" cy="220" r="11"/>
+  </g>
+  <circle cx="1110" cy="220" r="30" fill="#F2A65A" opacity=".25"/><circle cx="1110" cy="220" r="14" fill="#F2A65A"/>
+  <g transform="translate(66 52) scale(1.25)">
+    <path fill="#F4F1EA" fill-rule="evenodd" d="M14 8H52C58 8 62 10 66 14L86 32C89.5 35 89.5 39 86 42L66 60C62 64 58 66 52 66H34V92H14ZM34 26V48H50C52 48 53 47.5 54.5 46L63 38.5C64 37.5 64 36.5 63 35.5L54.5 28C53 26.5 52 26 50 26Z"/>
+    <circle cx="62" cy="83" r="9" fill="#F2A65A"/>
+  </g>
+  <text x="80" y="300" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="84" letter-spacing="-2" fill="#F4F1EA">Peter to better</text>
+  <text x="82" y="366" font-family="Noto Sans TC, sans-serif" font-size="32" fill="#A9B5C6">從前端、後端到 AI 開發的繁中技術筆記</text>
 </svg>

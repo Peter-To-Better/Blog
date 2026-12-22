@@ -23,28 +23,19 @@ for (let i = 1; i <= totalPages; i++) {
 ---
 
 {totalPages > 1 && (
-  <nav aria-label="分頁導航" class="flex items-center justify-center gap-1 mt-12">
+  <nav aria-label="分頁導航" class="flex flex-wrap items-center gap-1 mt-10 pt-8 border-t border-line">
     {currentPage > 1 && (
-      <a
-        href={getPageUrl(currentPage - 1)}
-        class="px-3 py-2 text-sm rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-        aria-label="上一頁"
-      >
-        &larr; 上一頁
-      </a>
+      <a href={getPageUrl(currentPage - 1)} class="pr-4 py-2 text-link">上一頁</a>
     )}
-
     {pages.map((page) =>
       page === '...' ? (
-        <span class="px-2 py-2 text-sm text-gray-400">...</span>
+        <span class="px-2 py-2 text-muted">...</span>
       ) : (
         <a
           href={getPageUrl(page)}
           class:list={[
-            'w-10 h-10 flex items-center justify-center text-sm rounded-lg transition-colors',
-            page === currentPage
-              ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 font-semibold'
-              : 'text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800',
+            'w-11 h-11 flex items-center justify-center tabular-nums transition-colors',
+            page === currentPage ? 'bg-ink text-paper font-semibold' : 'hover:text-accent',
           ]}
           aria-current={page === currentPage ? 'page' : undefined}
         >
@@ -52,15 +43,8 @@ for (let i = 1; i <= totalPages; i++) {
         </a>
       )
     )}
-
     {currentPage < totalPages && (
-      <a
-        href={getPageUrl(currentPage + 1)}
-        class="px-3 py-2 text-sm rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-        aria-label="下一頁"
-      >
-        下一頁 &rarr;
-      </a>
+      <a href={getPageUrl(currentPage + 1)} class="pl-4 py-2 text-link">下一頁</a>
     )}
   </nav>
 )}

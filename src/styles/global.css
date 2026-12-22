@@ -3,80 +3,117 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --paper: 244 241 234;
+    --sheet: 252 250 246;
+    --ink: 20 36 58;
+    --body: 51 66 88;
+    --muted: 86 100 121;
+    --line: 216 211 200;
+    --accent: 38 89 224;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --paper: 14 26 43;
+    --sheet: 20 36 58;
+    --ink: 244 241 234;
+    --body: 201 209 221;
+    --muted: 147 160 180;
+    --line: 42 61 88;
+    --accent: 143 176 255;
+  }
+
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
   }
 
   body {
-    @apply bg-white text-gray-900 dark:bg-[#0c0c0c] dark:text-gray-100 transition-colors duration-200;
+    @apply bg-paper text-body font-sans antialiased;
   }
 
+  h1, h2, h3 {
+    @apply font-display text-ink;
+    text-wrap: balance;
+  }
+
+  [hidden] { display: none !important; }
+
   ::selection {
-    @apply bg-gray-200 dark:bg-gray-700 text-gray-900 dark:text-gray-100;
+    @apply bg-electric text-white;
+  }
+
+  :focus-visible {
+    outline: 2px solid #477BFF;
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer components {
+  .wrap {
+    @apply max-w-page mx-auto px-5 sm:px-8;
+  }
+
+  /* 主要按鈕：右緣是品牌的進化箭頭。clip-path 會切掉外框，所以 focus 畫在內側 */
+  .btn-arrow {
+    @apply inline-block bg-electric-dark text-white font-semibold py-3.5 pl-6 pr-10 transition-[padding,background-color] duration-200;
+    clip-path: polygon(0 0, calc(100% - 1.1rem) 0, 100% 50%, calc(100% - 1.1rem) 100%, 0 100%);
+  }
+  .btn-arrow:hover { @apply bg-[#1d4bc6] pr-12; }
+  .btn-arrow:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
+
+  .text-link {
+    @apply text-accent font-semibold underline underline-offset-4 decoration-accent/30 hover:decoration-accent transition-colors;
+  }
+
+  .prose { @apply leading-[1.9]; }
+
   .prose pre {
-    @apply rounded-lg !bg-[#24292e] dark:!bg-[#111];
+    @apply rounded !bg-navy-deep dark:!bg-[#091220] dark:border dark:border-line;
   }
 
-  .prose img {
-    @apply rounded-lg shadow-sm mx-auto;
-  }
+  .prose img { @apply rounded mx-auto; }
 
-  .prose a {
-    @apply underline underline-offset-2 decoration-gray-300 dark:decoration-gray-600;
-  }
+  .prose a { @apply underline underline-offset-4 decoration-accent/30 hover:decoration-accent; }
 
   /* 站外連結會另開分頁（見 rehype-external-links），用箭頭讓讀者事先知道。
      aria-hidden 的效果由 content 為純裝飾字元達成，螢幕閱讀器讀的是
      連結本身的 aria-label（那裡已經註明「另開新分頁」）。 */
   .prose a[data-external]::after {
     content: '↗';
-    @apply inline-block ml-0.5 text-[0.75em] align-super no-underline opacity-50;
+    @apply inline-block ml-0.5 text-[0.75em] align-super no-underline opacity-60;
   }
 
-  .prose h1,
-  .prose h2,
-  .prose h3,
-  .prose h4 {
-    @apply dark:text-gray-100 scroll-mt-24;
-  }
+  .prose h1, .prose h2, .prose h3, .prose h4 { @apply scroll-mt-24; }
+  .prose h2 { @apply text-[1.65rem] font-bold mt-16; }
+  .prose > :first-child { @apply mt-0; }
+  .prose blockquote { @apply not-italic font-normal; }
 
-  .prose h2 {
-    @apply border-b border-gray-100 dark:border-gray-800 pb-2;
-  }
+  /* 寬表格在手機上自己捲動，不要撐開整頁 */
+  .prose table { @apply block overflow-x-auto; }
 
-  .prose p,
-  .prose li {
-    @apply dark:text-gray-300;
-  }
+  details summary::-webkit-details-marker { display: none; }
+  details:not([open]) .toc-arrow { transform: rotate(-90deg); }
+}
 
-  .prose strong {
-    @apply dark:text-gray-100;
-  }
-
-  .prose blockquote {
-    @apply border-l-2 border-gray-900 dark:border-gray-400 dark:text-gray-400 not-italic;
-  }
-
-  .prose table th {
-    @apply dark:text-gray-200;
-  }
-
-  .prose table td {
-    @apply dark:text-gray-300;
-  }
-
-  .prose hr {
-    @apply border-gray-200 dark:border-gray-800;
-  }
-
-  details summary::-webkit-details-marker {
-    display: none;
-  }
-  details:not([open]) .toc-arrow {
-    transform: rotate(-90deg);
+/* 首頁文章地圖的捲動劇情：外層拉高、內層固定。用原生捲動，不攔截滾輪 */
+@media (prefers-reduced-motion: no-preference) and (min-height: 48rem) {
+  .pin-map { height: 300svh; }
+  .pin-map > .pin-inner {
+    position: sticky;
+    top: 4rem;
+    height: calc(100svh - 4rem);
+    display: flex;
+    align-items: center;
   }
 }

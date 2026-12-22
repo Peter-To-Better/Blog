@@ -1,0 +1,220 @@
+---
+/**
+ * 進化軌跡：每個節點是一篇真實文章，每條分支是一個系列。
+ * 由左到右依發布順序排列，新系列從前一條線往上長出來。
+ * 桌機與夠高的手機上，首頁會固定住這一屏，往下捲就從 2023 一路長到現在。
+ * SVG 在 build 時就畫好，沒有 JS 也能點；JS 只負責吸附、預覽與鍵盤操作。
+ */
+import type { CollectionEntry } from 'astro:content';
+import { formatDate, getReadingTime } from '../utils/helpers';
+
+interface Props { posts: CollectionEntry<'posts'>[] }
+const { posts } = Astro.props;
+
+const MIN_SERIES = 3;
+const OTHER = '單篇筆記';
+
+const sorted = [...posts].sort((a, b) => a.data.pubDate.valueOf() - b.data.pubDate.valueOf());
+const counts = new Map<string, number>();
+sorted.forEach((p) => counts.set(p.data.category, (counts.get(p.data.category) ?? 0) + 1));
+const laneOf = (category: string) => ((counts.get(category) ?? 0) >= MIN_SERIES ? category : OTHER);
+
+// 單篇筆記當主幹放最下面，其餘依首篇發布時間往上疊
+const lanes = [OTHER, ...new Set(sorted.map((p) => laneOf(p.data.category)).filter((l) => l !== OTHER))];
+
+const W = 1200;
+const H = 430;
+const LEFT = 16;
+const RIGHT = 30;
+const TOP = 46;
+const BOTTOM = 52;
+const x = (i: number) => LEFT + (i / Math.max(1, sorted.length - 1)) * (W - LEFT - RIGHT);
+const y = (lane: number) => H - BOTTOM - (lane / Math.max(1, lanes.length - 1)) * (H - TOP - BOTTOM);
+
+const nodes = sorted.map((p, i) => {
+  const lane = lanes.indexOf(laneOf(p.data.category));
+  return {
+    x: x(i),
+    y: y(lane),
+    lane,
+    title: p.data.title,
+    href: `/posts/${p.id.replace(/\.md$/, '')}/`,
+    meta: `${lanes[lane] === OTHER ? OTHER : p.data.category}，${formatDate(p.data.pubDate)}，約 ${getReadingTime(p.body ?? '')} 分鐘`,
+    year: p.data.pubDate.getFullYear(),
+  };
+});
+
+const paths = lanes.map((name, k) => {
+  const own = nodes.filter((n) => n.lane === k);
+  const first = own[0]?.x ?? LEFT;
+  const last = own[own.length - 1]?.x ?? LEFT;
+  const branchX = Math.max(LEFT, first - 54);
+  const start =
+    k === 0
+      ? `M${LEFT} ${y(0)}`
+      : `M${branchX} ${y(k - 1)}C${branchX + 34} ${y(k - 1)} ${first - 34} ${y(k)} ${first} ${y(k)}`;
+  return { name, own: `${start}H${last}`, rest: `M${last} ${y(k)}H${W - 6}`, labelX: first, y: y(k) };
+});
+
+const years = nodes
+  .filter((n, i) => i === 0 || n.year !== nodes[i - 1].year)
+  // 跟下一個年份太近時，標籤改往左靠，避免疊在一起
+  .map((n, i, all) => ({ ...n, anchor: all[i + 1] && all[i + 1].x - n.x < 44 ? 'end' : 'start' }));
+const latest = nodes[nodes.length - 1];
+---
+
+<div id="growth-map" data-dot="每個點都是一篇文章，點下去就能讀。">
+  <div class="overflow-x-auto overscroll-x-contain -mx-5 px-5 sm:-mx-8 sm:px-8" data-scroller>
+    <svg viewBox={`0 0 ${W} ${H}`} class="block w-full min-w-[60rem] cursor-pointer touch-pan-x select-none" role="group" aria-label="文章地圖，可用左右方向鍵瀏覽">
+      {years.map((n) => (
+        <g>
+          <line x1={n.x} x2={n.x} y1={TOP - 20} y2={H - 28} stroke="#2F4666" stroke-dasharray="2 6" />
+          <text x={n.x} y={H - 8} text-anchor={n.anchor} fill="#A9B5C6" font-size="14">{n.year}</text>
+        </g>
+      ))}
+      <defs><clipPath id="map-grown"><rect id="map-grown-rect" x="0" y="0" width={W} height={H} /></clipPath></defs>
+      {paths.map((p) => <><path d={p.rest} class="rest" /><path d={p.own} class="ahead" /></>)}
+      <g clip-path="url(#map-grown)">
+        {paths.map((p, k) => (
+          <g data-lane={k} class="lane"><path d={p.own} pathLength="1" class="own" style={`--d:${k * 0.16}s`} /></g>
+        ))}
+      </g>
+      {paths.map((p, k) => (
+        <g data-lane={k} class="lane"><text x={p.labelX} y={p.y - 18} class="label">{p.name}</text></g>
+      ))}
+      <line id="map-guide" y1={TOP - 20} y2={H - 28} x1={latest.x} x2={latest.x} stroke="#477BFF" stroke-opacity="0.55" />
+      {nodes.map((n, i) => (
+        <a href={n.href} class:list={['node', i === nodes.length - 1 && 'is-active']} data-i={i} data-lane={n.lane} data-x={n.x} data-title={n.title} data-meta={n.meta} tabindex={i === nodes.length - 1 ? 0 : -1} aria-label={`${n.title}，${n.meta}`}>
+          <circle cx={n.x} cy={n.y} r="13" class="halo" />
+          <circle cx={n.x} cy={n.y} r="6" class="dot" />
+        </a>
+      ))}
+    </svg>
+  </div>
+
+  <a id="map-card" href={latest.href} class="group mt-4 sm:mt-6 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-6 border-t border-navy-line pt-5 min-h-[5.5rem] sm:min-h-[4.5rem]">
+    <span id="map-title" class="font-display font-bold text-xl sm:text-2xl text-ivory group-hover:underline underline-offset-4 decoration-electric">{latest.title}</span>
+    <span id="map-meta" class="text-sm sm:ml-auto sm:shrink-0">{latest.meta}</span>
+  </a>
+</div>
+
+<style>
+  .own { fill: none; stroke: #6F8FD0; stroke-width: 2.5; stroke-linecap: round; transition: stroke 0.2s; }
+  .ahead { fill: none; stroke: #2F4666; stroke-width: 2.5; }
+  .rest { fill: none; stroke: #2F4666; stroke-width: 1.5; }
+  .label { paint-order: stroke; stroke: #14243A; stroke-width: 7px; stroke-linejoin: round; fill: #A9B5C6; font-size: 15px; font-weight: 500; transition: fill 0.2s; }
+  .lane.is-active .own { stroke: #477BFF; stroke-width: 4; }
+  .lane.is-active .label { fill: #F4F1EA; }
+  .dot { fill: #14243A; stroke: #C9D6F0; stroke-width: 2.5; transition: fill 0.15s, stroke 0.15s; }
+  .node.is-ahead .dot { stroke: #4A6284; }
+  .halo { fill: transparent; }
+  .node.is-active .dot { fill: #F2A65A; stroke: #F2A65A; }
+  .node.is-active .halo { fill: rgb(242 166 90 / 0.25); }
+  .node:focus { outline: none; }
+  .node:focus-visible .halo { stroke: #F4F1EA; stroke-width: 2; }
+
+  /* 進場只演一次：線從左長到右，節點跟著出現 */
+  @media (prefers-reduced-motion: no-preference) {
+    .own { stroke-dasharray: 1; animation: grow 1.3s cubic-bezier(0.3, 0, 0.1, 1) var(--d) backwards; }
+    .node { animation: appear 0.4s ease-out 0.9s backwards; }
+    @keyframes grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes appear { from { opacity: 0; } }
+  }
+</style>
+
+<script>
+  import gsap from 'gsap';
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+  gsap.registerPlugin(ScrollTrigger);
+
+  const root = document.getElementById('growth-map');
+  if (root) {
+    const svg = root.querySelector('svg')!;
+    const scroller = root.querySelector<HTMLElement>('[data-scroller]')!;
+    const guide = root.querySelector('#map-guide')!;
+    const card = root.querySelector<HTMLAnchorElement>('#map-card')!;
+    const title = root.querySelector('#map-title')!;
+    const meta = root.querySelector('#map-meta')!;
+    const nodes = [...root.querySelectorAll<SVGAElement>('.node')];
+    const lanes = [...root.querySelectorAll<SVGGElement>('.lane')];
+    let active = -1;
+    let pointerType = 'mouse';
+
+    function select(i: number) {
+      if (i === active || !nodes[i]) return;
+      active = i;
+      nodes.forEach((n, j) => {
+        n.classList.toggle('is-active', j === i);
+        n.setAttribute('tabindex', j === i ? '0' : '-1');
+      });
+      const n = nodes[i];
+      lanes.forEach((l) => l.classList.toggle('is-active', l.dataset.lane === n.dataset.lane));
+      guide.setAttribute('x1', n.dataset.x!);
+      guide.setAttribute('x2', n.dataset.x!);
+      title.textContent = n.dataset.title!;
+      meta.textContent = n.dataset.meta!;
+      card.href = n.getAttribute('href')!;
+    }
+
+    // 不用瞄準小圓點：游標在哪，就吸附到最近的那一篇
+    function nearest(clientX: number) {
+      const box = svg.getBoundingClientRect();
+      const px = ((clientX - box.left) / box.width) * svg.viewBox.baseVal.width;
+      let best = 0;
+      nodes.forEach((n, i) => {
+        if (Math.abs(Number(n.dataset.x) - px) < Math.abs(Number(nodes[best].dataset.x) - px)) best = i;
+      });
+      return best;
+    }
+
+    svg.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') select(nearest(e.clientX));
+    });
+    svg.addEventListener('pointerdown', (e) => { pointerType = e.pointerType; });
+    svg.addEventListener('click', (e) => {
+      if (e.detail === 0 || e.metaKey || e.ctrlKey || e.shiftKey) return; // 鍵盤 Enter 與開新分頁交給瀏覽器
+      e.preventDefault();
+      select(nearest(e.clientX));
+      // 觸控沒有 hover：先點選看標題，再點下方標題進文章
+      if (pointerType === 'mouse') window.location.href = card.href;
+    });
+    nodes.forEach((n, i) => n.addEventListener('focus', () => select(i)));
+    svg.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      nodes[Math.min(nodes.length - 1, Math.max(0, active + step))]?.focus();
+    });
+
+    // 捲動劇情：是否固定由 CSS（.pin-map）決定，這裡只量高度，不重複寫條件
+    const track = root.closest<HTMLElement>('.pin-map');
+    const grown = root.querySelector('#map-grown-rect')!;
+    const START = 0.22; // 一進來先亮前面幾年，不要給人一張空圖
+    const room = () => (track ? track.offsetHeight - window.innerHeight : 0);
+
+    const state = { p: 0 };
+    function grow() {
+      if (room() < window.innerHeight * 0.5) {
+        grown.setAttribute('width', '1200');
+        nodes.forEach((n) => n.classList.remove('is-ahead'));
+        select(nodes.length - 1);
+        scroller.scrollLeft = scroller.scrollWidth; // 窄螢幕先看到最新的一端
+        return;
+      }
+      const p = Math.min(1, state.p / 0.9);
+      const last = Math.round((START + (1 - START) * p) * (nodes.length - 1));
+      const edge = Number(nodes[last].dataset.x);
+      grown.setAttribute('width', String(edge));
+      nodes.forEach((n, i) => n.classList.toggle('is-ahead', i > last));
+      select(last);
+      scroller.scrollLeft = (edge / 1200) * svg.clientWidth - scroller.clientWidth * 0.7;
+    }
+    gsap.to(state, {
+      p: 1,
+      ease: 'none',
+      onUpdate: grow,
+      scrollTrigger: { trigger: track, start: 'top 64px', end: 'bottom bottom', scrub: 0.4, onRefresh: grow },
+    });
+    grow();
+  }
+</script>
